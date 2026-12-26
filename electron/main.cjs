@@ -10,7 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { Readable } = require('node:stream');
 
-const APP_NAME = '万能格式转换至尊王 V1.3.1 绿色专业版 简体中文专业增强版';
+const APP_NAME = '万能格式转换至尊王 V1.3.2 绿色专业版 简体中文专业增强版';
 const E2E = process.env.OMNI_E2E === '1';
 try { app.setName(APP_NAME); } catch { /* package productName is used when packaged */ }
 
@@ -639,7 +639,7 @@ function registerIpc() {
 
   handle('metadata:applyNcm', async (_e, payload) => {
     guardTagWrite();
-    const edits = Array.isArray(payload && payload.edits) ? payload.edits.slice(0, 120) : [];
+    const edits = Array.isArray(payload && payload.edits) ? payload.edits.slice(0, 10000) : [];
     if (!edits.length) throw new Error('没有要转换并补全信息的 NCM 文件');
     const releaseDates = new Map();
     for (let i = 0; i < edits.length; i += 1) {
@@ -709,7 +709,7 @@ function registerIpc() {
     if (!prepared.length) {
       return {
         applied: [], pending: [], skippedComplete, skippedUnsupported, skippedNoInfo: 0, errors: [],
-        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }, model: ai.getConfig().model, cachedCount: 0, hasBackup: false, uniqueSongs: 0, duplicateSaved: 0,
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }, model: ai.getConfig().model, cachedCount: 0, hasBackup: false, uniqueSongs: 0, duplicateSaved: 0, neteaseDates: 0,
       };
     }
     // Several files can be the same song (same base title, artist and duration;
@@ -724,24 +724,68 @@ function registerIpc() {
       const g = groups.get(k); g.members.push(p); for (const f of p.need) g.need.add(f);
     }
     const groupList = Array.from(groups.values());
-    const input = groupList.map((g, i) => ({
-      id: String(i), title: g.rep.feat ? g.rep.feat.title : (g.rep.track.title || ''),
-      artist: g.rep.track.artist || '', album: g.rep.track.album || '',
-      durationMs: g.rep.track.durationMs || 0, need: Array.from(g.need),
-    }));
+    // Release dates are factual data: resolve them from a strict NetEase
+    // match first (publishTime of song/album), and send only the remaining
+    // fields to the AI model. This both improves accuracy and avoids asking
+    // the model for dates it does not know.
+    for (const g of groupList) g.aiNeed = new Set(g.need);
+    const dateGroups = groupList.filter((g) => g.need.has('releaseDate'));
+    let neteaseDates = 0;
+    if (netease && dateGroups.length) {
+      let dateDone = 0; let dateNext = 0;
+      safeSend('ai:progress', { phase: 'date', done: 0, total: dateGroups.length, current: '' });
+      const dateWorker = async () => {
+        for (;;) {
+          const idx = dateNext; dateNext += 1;
+          if (idx >= dateGroups.length) break;
+          const g = dateGroups[idx];
+          const track = g.rep.track;
+          let resolved = null;
+          for (let attempt = 0; attempt < 2 && !resolved; attempt += 1) {
+            try {
+              resolved = await metadataFill.lookupReleaseDate(
+                { title: g.rep.feat ? g.rep.feat.title : track.title, artist: track.artist, album: track.album, fileName: track.fileName, path: track.path, durationMs: track.durationMs },
+                (q, o) => netease.searchLyricsCandidates(q, o),
+                (songId, albumId) => netease.getReleaseDate(songId, albumId),
+              );
+            } catch { if (attempt === 0) await new Promise((r) => setTimeout(r, 400)); }
+          }
+          if (resolved && resolved.date) {
+            g.neteaseDate = resolved.date; g.neteaseMatch = resolved;
+            g.aiNeed.delete('releaseDate'); neteaseDates += 1;
+          }
+          dateDone += 1;
+          safeSend('ai:progress', { phase: 'date', done: dateDone, total: dateGroups.length, current: track.fileName || '' });
+          await new Promise((r) => setTimeout(r, 55));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, dateGroups.length) }, () => dateWorker()));
+    }
+    const aiGroups = groupList.filter((g) => g.aiNeed.size > 0);
+    const input = aiGroups.map((g) => {
+      const gi = groupList.indexOf(g);
+      return {
+        id: String(gi), title: g.rep.feat ? g.rep.feat.title : (g.rep.track.title || ''),
+        artist: g.rep.track.artist || '', album: g.rep.track.album || '',
+        durationMs: g.rep.track.durationMs || 0, need: Array.from(g.aiNeed),
+      };
+    });
     aiAbort = new AbortController();
     safeSend('ai:progress', { phase: 'request', done: 0, total: input.length, current: '' });
-    let reply;
+    let reply = { results: [], usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }, model: ai.getConfig().model, cachedCount: 0 };
     try {
-      reply = await ai.completeMetadata(input, {
-        batchSize: 6, signal: aiAbort.signal,
-        onProgress: (p) => safeSend('ai:progress', { phase: 'request', done: p.done, total: p.total, current: '' }),
-      });
+      if (input.length) {
+        reply = await ai.completeMetadata(input, {
+          batchSize: 6, signal: aiAbort.signal,
+          onProgress: (p) => safeSend('ai:progress', { phase: 'request', done: p.done, total: p.total, current: '' }),
+        });
+      }
     } finally { aiAbort = null; }
     const byId = new Map((reply.results || []).map((r) => [String(r.id), r]));
     const auto = []; const pending = []; const errors = []; let skippedNoInfo = 0;
     groupList.forEach((g, gi) => {
-      const r = byId.get(String(gi));
+      let r = byId.get(String(gi));
+      if (!r && g.aiNeed.size === 0) r = { confidence: 1, uncertainFields: [], subtitle: '', releaseDate: g.neteaseDate || '', genre: '', language: '' };
       if (!r) {
         for (const p of g.members) errors.push({ key: p.track.key, path: p.track.path, fileName: p.track.fileName, error: 'AI 没有返回这首歌的结果' });
         return;
@@ -750,10 +794,10 @@ function registerIpc() {
         const suggestion = {};
         if (p.feat) { suggestion.title = p.feat.title; suggestion.subtitle = p.feat.subtitle; }
         if (p.need.includes('subtitle') && !p.feat && r.subtitle) suggestion.subtitle = r.subtitle;
-        if (p.need.includes('releaseDate') && r.releaseDate) suggestion.releaseDate = r.releaseDate;
+        if (p.need.includes('releaseDate')) { const dv = g.neteaseDate || r.releaseDate; if (dv) suggestion.releaseDate = dv; }
         if (p.need.includes('genre') && r.genre) suggestion.genre = r.genre;
         if (p.need.includes('language') && r.language) suggestion.language = r.language;
-        const uncertain = (r.uncertainFields || []).filter((f) => p.need.includes(f) || (!p.feat && f === 'subtitle'));
+        const uncertain = (r.uncertainFields || []).filter((f) => (p.need.includes(f) && !(f === 'releaseDate' && g.neteaseDate)) || (!p.feat && f === 'subtitle'));
         const needsReview = uncertain.length > 0 || r.confidence === null || r.confidence < 0.75;
         if (!Object.keys(suggestion).length) { skippedNoInfo += 1; continue; }
         const base = {
@@ -788,7 +832,7 @@ function registerIpc() {
       applied, pending, skippedComplete, skippedUnsupported, skippedNoInfo, errors,
       usage: reply.usage || { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
       model: reply.model || '', cachedCount: reply.cachedCount || 0, hasBackup: backupEntries.length > 0,
-      uniqueSongs: groupList.length, duplicateSaved: prepared.length - groupList.length,
+      uniqueSongs: groupList.length, duplicateSaved: prepared.length - groupList.length, neteaseDates,
     };
   });
 
@@ -799,7 +843,7 @@ function registerIpc() {
 
   handle('ai:applyCompletion', async (_e, payload) => {
     guardTagWrite();
-    const edits = Array.isArray(payload && payload.edits) ? payload.edits.slice(0, 120) : [];
+    const edits = Array.isArray(payload && payload.edits) ? payload.edits.slice(0, 10000) : [];
     if (!edits.length) throw new Error('没有要确认写入的歌曲');
     const snap = library.snapshot(); const byPath = new Map(snap.tracks.map((t) => [path.resolve(t.path).toLowerCase(), t]));
     const applied = []; const errors = []; const backupEntries = [];

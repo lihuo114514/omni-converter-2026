@@ -1,8 +1,8 @@
 {
   "name": "omni-converter-2026",
-  "productName": "万能格式转换至尊王 V1.3.1 绿色专业版 简体中文专业增强版",
-  "version": "1.3.1",
-  "description": "万能格式转换至尊王 V1.3.1 绿色专业版 简体中文专业增强版 - 音乐格式转换、歌词与标签管理桌面工具",
+  "productName": "万能格式转换至尊王 V1.3.2 绿色专业版 简体中文专业增强版",
+  "version": "1.3.2",
+  "description": "万能格式转换至尊王 V1.3.2 绿色专业版 简体中文专业增强版 - 音乐格式转换、歌词与标签管理桌面工具",
   "author": "Omni Converter",
   "license": "MIT",
   "private": true,
@@ -33,7 +33,7 @@
   },
   "build": {
     "appId": "cn.omni.converter2026",
-    "productName": "万能格式转换至尊王 V1.3.1 绿色专业版 简体中文专业增强版",
+    "productName": "万能格式转换至尊王 V1.3.2 绿色专业版 简体中文专业增强版",
     "copyright": "Copyright © 2026 万能格式转换至尊王",
     "directories": {
       "output": "release",
@@ -98,7 +98,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "万能格式转换至尊王 V1.3.1 绿色专业版",
+      "shortcutName": "万能格式转换至尊王 V1.3.2 绿色专业版",
       "installerLanguages": [
         "zh_CN"
       ],
@@ -106,7 +106,7 @@
       "runAfterFinish": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "uninstallDisplayName": "万能格式转换至尊王 V1.3.1 绿色专业版"
+      "uninstallDisplayName": "万能格式转换至尊王 V1.3.2 绿色专业版"
     },
     "publish": [
       {

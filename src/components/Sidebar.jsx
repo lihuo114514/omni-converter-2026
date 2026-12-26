@@ -21,7 +21,7 @@ export default function Sidebar({ page, onNavigate, version, converting, downloa
         </div>
         <div className="brand-text">
         <div className="brand-name">万能格式转换至尊王</div>
-        <div className="brand-sub">V1.3.1 · 绿色专业版</div>
+        <div className="brand-sub">V1.3.2 · 绿色专业版</div>
         </div>
       </div>
 

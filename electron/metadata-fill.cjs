@@ -81,6 +81,37 @@ async function lookupMissingCandidates(targets, searchFn, { limit = 20, perTarge
   return out;
 }
 
+/**
+ * Resolve only the release date from a trustworthy NetEase match. Used by AI
+ * completion as the primary date source (the model is only the fallback).
+ * Requires an exact-normalised title, a matching artist and a non-conflicting
+ * duration; ties between candidates are rejected rather than guessed.
+ */
+async function lookupReleaseDate(target, searchFn, getDateFn) {
+  const query = buildLookupQuery(target);
+  if (!query) return null;
+  const res = await searchFn(query, { limit: 10, offset: 0 });
+  const seen = new Set();
+  const scored = [];
+  for (const s of (res && res.songs) || []) {
+    if (!s || seen.has(s.id)) continue;
+    seen.add(s.id);
+    scored.push({ song: s, score: candidateScore(target, s) });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored[0];
+  if (!top || top.score < 130) return null;
+  if (scored[1] && scored[1].score === top.score) return null;
+  if (target.durationMs && top.song.durationMs && Math.abs(Number(target.durationMs) - Number(top.song.durationMs)) > 15000) return null;
+  const r = await getDateFn(top.song.id, top.song.albumId || 0);
+  if (!r || !r.date) return null;
+  return {
+    date: String(r.date), publishTime: r.publishTime || 0, source: r.source || 'netease',
+    songId: top.song.id, albumId: top.song.albumId || 0, candidateName: top.song.name || '',
+    candidateArtist: top.song.artist || '', score: top.score,
+  };
+}
+
 async function fetchCover(url, { timeoutMs = 15000, maxBytes = 15 * 1024 * 1024 } = {}) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return null;
   const target = url.replace(/^http:\/\//i, 'https://');
@@ -158,5 +189,5 @@ function missingCompletionNeed(track) {
 module.exports = {
   AI_FIELDS, FIELD_LABELS, EDITABLE_TAG_EXTS,
   buildLookupQuery, candidateScore, lookupMissingCandidates, fetchCover,
-  makeTagBackupStore, fieldsForTagWrite, isEditableTagFile, backupFieldsFromTrack, missingCompletionNeed,
+  makeTagBackupStore, fieldsForTagWrite, isEditableTagFile, backupFieldsFromTrack, missingCompletionNeed, lookupReleaseDate,
 };

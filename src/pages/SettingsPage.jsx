@@ -291,7 +291,7 @@ export default function SettingsPage({
 
             <SettingsCard icon={CloudDownload} tone="blue" title="自动更新（GitHub Releases）" subtitle="检查新版本由你手动触发或启动后静默检查；发现新版后询问，不会未经你确认就安装。">
               <div className="ai-config-form">
-                <div className="ai-config-note"><span>更新来源：GitHub Releases（lihuo114514/omni-converter-2026）。当前版本 v{appInfo?.version || '1.3.1'}。下载安装包不包含你的设置、曲库或 API Key。</span></div>
+                <div className="ai-config-note"><span>更新来源：GitHub Releases（lihuo114514/omni-converter-2026）。当前版本 v{appInfo?.version || '1.3.2'}。下载安装包不包含你的设置、曲库或 API Key。</span></div>
                 <div className="ai-config-status">{upd?.message || '尚未检查更新'}{upd?.state === 'downloading' ? `（${Math.round(upd.percent || 0)}%）` : ''}</div>
                 <div className="ai-config-actions">
                   <button type="button" className="btn btn-soft btn-sm" onClick={checkUpdate} disabled={upd?.state === 'checking' || upd?.state === 'downloading'}><RefreshCw size={14} className={upd?.state === 'checking' ? 'spin' : ''} /> 检查更新</button>
@@ -318,12 +318,12 @@ export default function SettingsPage({
               </Row>
             </SettingsCard>
 
-            <SettingsCard icon={Info} tone="cyan" title="关于" subtitle="万能格式转换至尊王 V1.3.1 绿色专业版 简体中文专业增强版">
+            <SettingsCard icon={Info} tone="cyan" title="关于" subtitle="万能格式转换至尊王 V1.3.2 绿色专业版 简体中文专业增强版">
               <div className="about-brand">
                 <div className="about-logo"><ArrowLeftRight size={26} /></div>
                 <div>
                   <div className="about-name">万能格式转换<span>至尊王</span></div>
-                  <div className="about-ver">V1.3.1 绿色专业版 · 简体中文专业增强版 · 版本 {appInfo?.version || '1.3.1'}</div>
+                  <div className="about-ver">V1.3.2 绿色专业版 · 简体中文专业增强版 · 版本 {appInfo?.version || '1.3.2'}</div>
                 </div>
               </div>
               <p className="about-desc">

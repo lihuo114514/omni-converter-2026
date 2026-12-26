@@ -199,6 +199,21 @@ test('queue per-item deleteSourceAfter removes NCM after success even when the g
   assert.deepEqual(trashed, [copy]); assert.ok(fs.existsSync(last.items.one.outputPath)); assert.equal(last.items.one.meta.title, '补全后的标题'); assert.equal(job.jobId, last.jobId);
 });
 
+test('release-date resolver: strict title+artist+duration match, rejects ties/wrong artist', async () => {
+  let calls = 0; const getDate = async () => { calls += 1; return { date: '2020-12-31', source: 'album' }; };
+  const s = (o = {}) => ({ id: 1, name: 'Song', artist: 'A / B', album: 'X', albumId: 9, durationMs: 200000, ...o });
+  const target = { title: 'Song', artist: 'A / B', durationMs: 200000 };
+  let out = await mf.lookupReleaseDate(target, async () => ({ songs: [s()] }), getDate);
+  assert.equal(out.date, '2020-12-31'); assert.equal(calls, 1);
+  out = await mf.lookupReleaseDate(target, async () => ({ songs: [s({ artist: 'Someone Else' })] }), getDate);
+  assert.equal(out, null, 'same title but wrong artist must not be auto-filled');
+  out = await mf.lookupReleaseDate(target, async () => ({ songs: [s(), s({ id: 2 })] }), getDate);
+  assert.equal(out, null, 'equal top scores are ambiguous and rejected');
+  out = await mf.lookupReleaseDate(target, async () => ({ songs: [s({ durationMs: 260000 })] }), getDate);
+  assert.equal(out, null, 'large duration conflict is rejected');
+  assert.equal(calls, 1, 'date API called only for the strict match');
+});
+
 (async () => {
   let failed = 0; const started = Date.now();
   for (const t of tests) {

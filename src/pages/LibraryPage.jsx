@@ -362,7 +362,10 @@ export default function LibraryPage({
       const res = await window.omni.ai.completeLibrary(chosen.map((t) => t.key));
       setAiResult(res);
       if (!(res.applied || []).length && !(res.pending || []).length) {
-        toast('没有需要补全的歌曲：信息已完整，或所选文件格式暂不支持（目前支持 FLAC / MP3）。', 'info');
+        if ((res.errors || []).length) toast(`AI 补全失败：${res.errors.length} 首请求/写入失败${res.skippedNoInfo ? `，${res.skippedNoInfo} 首 AI 未能确定` : ''}。${res.errors[0]?.error || ''}`, 'error');
+        else if (res.skippedNoInfo > 0) toast(`AI 未能确定 ${res.skippedNoInfo} 首的发行日期等缺失信息，文件保持原样；这不是信息已完整。`, 'info');
+        else if (res.skippedUnsupported > 0) toast(`所选 ${res.skippedUnsupported} 首暂不支持写入标签（目前支持 FLAC / MP3）。`, 'info');
+        else toast(`所选 ${res.skippedComplete || 0} 首信息已齐，无需补全。`, 'info');
       } else {
         toast(`AI 补全完成：自动写入 ${res.applied?.length || 0} 首${res.pending?.length ? `，${res.pending.length} 首等你确认` : ''}`, res.pending?.length ? 'info' : 'success');
       }
@@ -684,6 +687,7 @@ export default function LibraryPage({
             <Spinner size={16} />
             <span>
               {(!aiProgress || aiProgress.phase === 'prepare') ? '正在准备 AI 补全…' : null}
+              {aiProgress && aiProgress.phase === 'date' ? `正在用网易云核对发行日期：${aiProgress.done || 0} / ${aiProgress.total || '…'} 首（优先取歌曲/专辑 publishTime）` : null}
               {aiProgress && aiProgress.phase === 'request' ? `正在请求 AI：已完成 ${aiProgress.done || 0} / ${aiProgress.total || '…'} 首（同曲多个文件只请求一次）` : null}
               {aiProgress && aiProgress.phase === 'write' ? `正在写入标签：${aiProgress.done || 0} / ${aiProgress.total || 0} 首` : null}
               {aiProgress && aiProgress.phase === 'done' ? '正在整理 AI 结果…' : null}
