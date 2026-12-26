@@ -17,3 +17,8 @@ history.json
 netease-session.json
 action-undo.json
 watch-folders.json
+
+tests/probe_*.cjs
+tests/probe_*.py
+tests/find_mp3_ncm.cjs
+
