@@ -1,0 +1,40 @@
+'use strict';
+const { _electron: electron } = require('playwright-core'); const assert = require('node:assert/strict'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { File } = require('node-taglib-sharp');
+(async () => {
+  const root = path.join(__dirname, '..'); const base = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-v12-ncm-')); const src = path.join(base, 'src'); const ud = path.join(base, 'userdata'); fs.mkdirSync(src); fs.mkdirSync(ud);
+  const name = '广东雨神 - 广东十年爱情故事.ncm'; const ncmPath = path.join(src, name); fs.copyFileSync(path.join(__dirname, 'fixtures', 'e2e-src', name), ncmPath);
+  fs.copyFileSync(path.join(__dirname, 'fixtures', 'e2e-src', '广东雨神 - 广东十年爱情故事.lrc'), path.join(src, '广东雨神 - 广东十年爱情故事.lrc'));
+  const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: ['.'], cwd: root, env: { ...process.env, OMNI_E2E: '1', OMNI_USER_DATA: ud, OMNI_E2E_PICK_DIRS: JSON.stringify([src]) }, timeout: 60000 });
+  app.process().stderr.on('data', (d) => { const s = String(d); if (/TypeError|ReferenceError|Uncaught|is not defined/.test(s)) process.stderr.write('[main] ' + s.slice(0, 500)); });
+  const win = await app.firstWindow({ timeout: 30000 }); win.on('pageerror', (e) => console.log('[pageerror]', (e.stack || e.message).slice(0, 500))); win.on('console', (m) => { if (m.type() === 'error') console.log('[renderer:error]', m.text().slice(0, 300)); });
+  const shot = async (n) => win.screenshot({ path: path.join(__dirname, 'shots', n) });
+  await win.waitForSelector('.app'); await win.getByRole('button', { name: /选择音乐文件夹/ }).click(); await win.waitForSelector('.track-row'); await win.waitForTimeout(400);
+  console.log('1) scanned NCM rows=', await win.locator('.track-row').count());
+  // Clear title/artist/album through the real Song Info dialog to simulate metadata missing on the NCM draft.
+  await win.locator('.track-row .col-main').click(); await win.waitForSelector('.detail-modal');
+  const inputs = win.locator('.detail-modal .text-input'); await inputs.nth(1).fill(''); await inputs.nth(2).fill('');
+  await win.locator('.detail-footer-right .btn-primary').click(); await win.waitForTimeout(350);
+  await win.locator('.detail-modal .modal-close').click(); await win.waitForSelector('.detail-modal', { state: 'detached' });
+  await win.waitForTimeout(200);
+  // Refresh triggers NetEase candidate lookup and opens the verification modal.
+  await win.locator('.page-head-actions .btn', { hasText: '刷新' }).click();
+  await win.waitForSelector('.meta-fill-modal', { timeout: 20000 });
+  await win.waitForSelector('.mf-item .mf-candidate', { timeout: 30000 });
+  const cand = (await win.locator('.mf-candidate.is-selected').first().innerText()).replace(/\n/g, ' | ').slice(0, 140);
+  console.log('2) NCM metadata modal candidate=', cand, '| footer=', (await win.locator('.mf-footer-note').innerText()).replace(/\n/g, ' '));
+  assert.ok(cand.includes('广东十年爱情故事') || cand.includes('广东雨神'));
+  await shot('v12-18-ncm-metadata-modal.png');
+  await win.locator('.mf-footer-actions .btn-primary').click();
+  await win.waitForSelector('.meta-fill-modal', { state: 'detached', timeout: 120000 });
+  await win.waitForTimeout(700);
+  const st = await win.evaluate(() => window.omni.convert.getState());
+  console.log('3) queue state:', JSON.stringify({ status: st.status, completed: st.completed, failed: st.failed, itemStatus: Object.values(st.items || {}).map((x) => x.status) }));
+  const files = fs.readdirSync(src); console.log('   files after fill+convert:', files.join(' | '));
+  assert.ok(!files.includes(name), 'source NCM should be removed after success');
+  const out = files.find((f) => f.endsWith('.mp3')); assert.ok(out, 'playable mp3 should exist');
+  const outPath = path.join(src, out); const f = File.createFromPath(outPath);
+  console.log('   written tags:', JSON.stringify({ title: f.tag.title, artist: f.tag.performers, album: f.tag.album, pictures: f.tag.pictures.length })); assert.ok(f.tag.pictures.length > 0); assert.ok(/广东十年爱情故事/.test(f.tag.title)); f.dispose();
+  const itemTitle = await win.locator('.track-row .track-title').first().innerText(); console.log('   convert row title after apply=', itemTitle);
+  await shot('v12-19-ncm-after-fill.png');
+  console.log('V12 NCM E2E OK'); await app.close();
+})().catch((e) => { console.error('V12 NCM E2E FAIL', e && e.stack || e); process.exit(1); });

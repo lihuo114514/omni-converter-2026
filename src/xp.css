@@ -1,0 +1,130 @@
+/* Windows XP Luna-inspired default theme (original CSS recreation). */
+.app[data-theme="xp"] {
+  --ink: #14213d; --ink-2: #263b60; --muted: #566b88; --faint: #7d8da4;
+  --accent: #0a55d8; --accent-2: #0b7a37;
+  --font: Tahoma, 'Microsoft YaHei UI', 'Microsoft YaHei', SimSun, sans-serif;
+  --font-display: Tahoma, 'Microsoft YaHei UI', 'Microsoft YaHei', SimSun, sans-serif;
+  background: #3a6ea5;
+}
+.app[data-theme="xp"] .backdrop {
+  background:
+    radial-gradient(ellipse 120% 55% at 72% 108%, #5ca342 0%, #7fc458 43%, rgba(127,196,88,0) 70%),
+    radial-gradient(ellipse 70% 35% at 25% 105%, #4a9b3f 0%, rgba(74,155,63,0) 75%),
+    linear-gradient(180deg, #1f62c8 0%, #5fa6f0 38%, #a6d3fc 66%, #d7efff 100%);
+}
+.app[data-theme="xp"] .backdrop .blob, .app[data-theme="xp"] .backdrop-sheen { display: none; }
+.app[data-theme="xp"] { color: var(--ink); }
+.app[data-theme="xp"] *:not(.switch, .switch-knob, .account-avatar, .user-hero-avatar, .hero-orb-ring, .disc-radar, .disc-radar-ring, .nav-live, .badge-dot, .theme-swatch, .theme-swatch *, .btn-danger, .badge) { }
+
+/* Title bar: Luna blue */
+.app[data-theme="xp"] .titlebar {
+  height: 38px; margin: 6px 8px 0; width: calc(100% - 16px); border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #3b9bff 0%, #1477ee 9%, #0057df 42%, #0054df 80%, #0a6bf3 100%);
+  box-shadow: inset 0 1px 0 #9bd1ff, inset 0 0 0 1px #003ec1, 2px 2px 3px rgba(0,0,0,.28);
+  color: #fff; padding-left: 14px; height: 38px; font-weight: 700;
+}
+.app[data-theme="xp"] .titlebar-app { color: #fff; font-weight: 700; text-shadow: 1px 1px 1px #003c9d; font-size: 12px; }
+.app[data-theme="xp"] .titlebar-tag { color: #fff; background: rgba(0,55,170,.34); border: 1px solid rgba(255,255,255,.32); border-radius: 2px; }
+.app[data-theme="xp"] .titlebar-page, .app[data-theme="xp"] .titlebar-sep { color: #d7ebff; background: rgba(255,255,255,.35); }
+.app[data-theme="xp"] .win-btn { color: #fff; width: 30px; height: 26px; margin: 6px 2px; border-radius: 3px; border: 1px solid rgba(255,255,255,.55); background: linear-gradient(#5ab2ff, #0b6ee5); box-shadow: inset 1px 1px 0 rgba(255,255,255,.5); }
+.app[data-theme="xp"] .win-btn:hover { background: linear-gradient(#8bcbff, #2e8df2); color: #fff; }
+.app[data-theme="xp"] .win-btn.win-close { background: linear-gradient(#f78b68, #d43b16); }
+.app[data-theme="xp"] .win-btn.win-close:hover { background: linear-gradient(#ffa588, #e84a22); }
+.app[data-theme="xp"] .app-body { padding: 0 8px 8px; gap: 0; }
+
+/* Explorer-like blue task pane sidebar */
+.app[data-theme="xp"] .sidebar {
+  width: 218px; border-radius: 0 0 0 0; border: 1px solid #0a49bd; border-top: 0;
+  background: linear-gradient(180deg, #0a62d8 0%, #0752c1 45%, #0a64d6 100%);
+  box-shadow: inset 1px 0 0 #68b5ff, inset -1px 0 0 #003c9d; padding: 18px 12px 14px;
+}
+.app[data-theme="xp"] .brand-logo { border-radius: 9px; background: linear-gradient(160deg, #6adc55 0%, #1cb43b 48%, #0a7e24 100%); box-shadow: inset 0 1px 0 #d6ffb3, 0 2px 4px rgba(0,0,0,.35); }
+.app[data-theme="xp"] .brand-spark { display: none; }
+.app[data-theme="xp"] .brand-name { color: #fff; font-size: 16px; text-shadow: 1px 1px 1px #003b91; font-weight: 700; }
+.app[data-theme="xp"] .brand-sub { color: #cbe4ff; font-size: 10px; }
+.app[data-theme="xp"] .sidebar-label { color: #b7daff; }
+.app[data-theme="xp"] .nav-item { color: #eaf5ff; border-radius: 3px; padding: 9px 10px; border: 1px solid transparent; }
+.app[data-theme="xp"] .nav-item:hover { background: rgba(255,255,255,.17); color: #fff; border-color: rgba(255,255,255,.28); }
+.app[data-theme="xp"] .nav-item.is-active { background: #fff; color: #0b3c95; border: 1px solid #76b6ff; box-shadow: none; }
+.app[data-theme="xp"] .nav-item.is-active::before { display: none; }
+.app[data-theme="xp"] .nav-item.is-active .nav-icon { background: #d8ecff; color: #0755cb; box-shadow: none; }
+.app[data-theme="xp"] .nav-icon { background: rgba(255,255,255,.14); color: #d4ebff; border-radius: 4px; }
+.app[data-theme="xp"] .nav-sub { color: #bcdcff; }
+.app[data-theme="xp"] .nav-item.is-active .nav-sub { color: #5578ac; }
+.app[data-theme="xp"] .privacy-card { background: rgba(255,255,255,.8); border: 1px solid #8bb8f2; border-radius: 4px; }
+.app[data-theme="xp"] .privacy-title { color: #0e3d86; }
+.app[data-theme="xp"] .privacy-text { color: #476181; }
+.app[data-theme="xp"] .privacy-icon { background: #d4efdc; color: #157a37; border-radius: 4px; }
+.app[data-theme="xp"] .sidebar-foot { color: #d4e9ff; }
+
+/* Client area + panels */
+.app[data-theme="xp"] .main-area { background: #ece9d8; border: 2px solid #0056dd; border-top: 0; box-shadow: inset 1px 1px 0 #fff, 2px 2px 3px rgba(0,0,0,.28); padding: 16px 18px 12px; }
+.app[data-theme="xp"] .glass, .app[data-theme="xp"] .glass-lite, .app[data-theme="xp"] .glass-strong {
+  background: #f5f2e7; border: 1px solid #a2afc0; border-radius: 4px; backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #d0cabb, 1px 2px 2px rgba(0,0,0,.14);
+}
+.app[data-theme="xp"] .page-head h1 { font-size: 22px; color: #183e7d; text-shadow: 1px 1px 0 #fff; letter-spacing: 0; }
+.app[data-theme="xp"] .eyebrow { color: #1a5cc4; }
+.app[data-theme="xp"] .page-head p { color: #566579; }
+.app[data-theme="xp"] .page-head-actions { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Classic buttons and form controls */
+.app[data-theme="xp"] .btn { border-radius: 3px; border: 1px solid #768caa; padding: 7px 12px; font-weight: 500; color: #15213b; background: linear-gradient(#fff 0%, #f3f0e3 48%, #e3decd 100%); box-shadow: inset 1px 1px 0 #fff, 0 1px 1px rgba(0,0,0,.16); }
+.app[data-theme="xp"] .btn:hover:not(:disabled) { background: linear-gradient(#fff 0%, #fff8dd 48%, #ffeab0 100%); border-color: #0b63d8; color: #10264a; filter: none; box-shadow: inset 0 0 0 1px #ffdb70; }
+.app[data-theme="xp"] .btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 1px 1px 2px rgba(0,0,0,.22); }
+.app[data-theme="xp"] .btn-primary, .app[data-theme="xp"] .search-submit { color: #fff; border-color: #0a4bc5; background: linear-gradient(#55adff 0%, #2486f4 48%, #0758d8 100%); text-shadow: 1px 1px 1px #003d9a; box-shadow: inset 0 1px 0 #b6e0ff, 0 1px 1px rgba(0,0,0,.2); }
+.app[data-theme="xp"] .btn-primary:hover:not(:disabled), .app[data-theme="xp"] .search-submit:hover:not(:disabled) { background: linear-gradient(#7ec2ff 0%, #3b98f9 48%, #0a67e9 100%); color: #fff; border-color: #0840af; box-shadow: inset 0 1px 0 #d1eeff; }
+.app[data-theme="xp"] .btn-danger { border-color: #a93023; background: linear-gradient(#ff9a83, #dc4d2b); color: #fff; }
+.app[data-theme="xp"] .btn-soft, .app[data-theme="xp"] .btn-ghost { background: linear-gradient(#fff 0%, #f3f0e3 60%, #e3decd 100%); color: #1b2d49; border: 1px solid #8b9db7; box-shadow: inset 1px 1px 0 #fff; }
+.app[data-theme="xp"] .btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.app[data-theme="xp"] .btn-ghost-danger { color: #b32e22; }
+.app[data-theme="xp"] .text-input, .app[data-theme="xp"] select, .app[data-theme="xp"] input[type="number"], .app[data-theme="xp"] input[type="password"] { border-radius: 2px; border: 1px solid #7f9db9; background: #fff; box-shadow: inset 1px 1px 2px rgba(0,0,0,.16); color: #14213d; }
+.app[data-theme="xp"] .segmented { border-radius: 2px; background: #dcd8c9; border: 1px solid #a1a6a1; padding: 2px; }
+.app[data-theme="xp"] .segmented-item { border-radius: 2px; color: #344766; }
+.app[data-theme="xp"] .segmented-item.is-active { background: linear-gradient(#fff, #eee9d8); color: #0d3b8d; box-shadow: inset 1px 1px 0 #fff; }
+.app[data-theme="xp"] .switch { border-radius: 3px; }
+.app[data-theme="xp"] .lib-tabs { border-radius: 3px; padding: 4px 6px; }
+.app[data-theme="xp"] .lib-tab { border-radius: 2px; color: #314e75; }
+.app[data-theme="xp"] .lib-tab.is-active { background: linear-gradient(#2f8dff, #0757d5); color: #fff; box-shadow: inset 0 1px 0 #78c4ff; }
+.app[data-theme="xp"] .theme-card { border-radius: 3px; }
+.app[data-theme="xp"] .theme-card.is-active { border-color: #0a5fde; background: #fff; box-shadow: 0 0 0 1px #7db6ff; }
+.app[data-theme="xp"] .lib-group, .app[data-theme="xp"] .lib-row, .app[data-theme="xp"] .track-row, .app[data-theme="xp"] .settings-card, .app[data-theme="xp"] .org-panel, .app[data-theme="xp"] .dup-group { border-radius: 3px; }
+.app[data-theme="xp"] .track-row.is-selected { background: #d7e9ff; box-shadow: inset 0 0 0 1px #7cb1ff; }
+.app[data-theme="xp"] .lib-tab-count, .app[data-theme="xp"] .badge { border-radius: 2px; }
+
+/* Dialogs look like classic XP dialogs: blue border with subtle bevel */
+.app[data-theme="xp"] .modal-backdrop { background: rgba(0, 41, 102, .45); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.app[data-theme="xp"] .modal-card.glass-strong { border: 3px solid #0758da; border-radius: 5px; box-shadow: 3px 3px 0 rgba(0,0,0,.24), inset 1px 1px 0 #fff; }
+.app[data-theme="xp"] .modal-head { background: linear-gradient(180deg, #4ca6ff 0%, #0b63df 50%, #0050cf 100%); border-radius: 0; border-bottom: 1px solid #003ea9; padding: 12px 16px; }
+.app[data-theme="xp"] .modal-title { color: #fff; text-shadow: 1px 1px 1px #003c96; }
+.app[data-theme="xp"] .modal-sub { color: #d9edff; }
+.app[data-theme="xp"] .modal-head-icon { background: rgba(255,255,255,.9); color: #0d55bd; border-radius: 3px; box-shadow: none; }
+.app[data-theme="xp"] .modal-close { color: #fff; }
+.app[data-theme="xp"] .modal-close:hover { background: #e34a25; }
+
+/* XP theme swatch in settings */
+.app[data-theme="xp"] .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.swatch-xp { background: linear-gradient(180deg, #1f67d0 0%, #71b4f5 40%, #9bd078 41%, #4b9b42 100%) !important; border-color: #0a4baf !important; border-radius: 3px !important; }
+.swatch-xp .ts-side { left: 6px; top: 18px; bottom: 6px; width: 21%; border: 1px solid #62a9ef; border-radius: 0; background: #0a5ed6; }
+.swatch-xp .ts-bar-a { left: 34%; top: 23px; width: 48%; border-radius: 0; background: #fff; }
+.swatch-xp .ts-bar-b { left: 34%; top: 34px; width: 33%; border-radius: 0; background: #cfe3fb; }
+.swatch-xp .ts-dot { left: 34%; top: 45px; width: 26px; height: 12px; border: 1px solid #4b8c2e; border-radius: 2px; background: linear-gradient(#82d768, #3a9c32); }
+
+/* Rebranded long user-visible strings on classic title bar / settings */
+.app[data-theme="xp"] .about-name { letter-spacing: 0; }
+.app[data-theme="xp"] .about-ver { color: #3d5e8a; }
+.app[data-theme="xp"] .sidebar .brand-name { white-space: normal; line-height: 1.25; }
+.app[data-theme="xp"] .sidebar { width: 224px; }
+
+/* More specific than the generic glass/panel overrides above. */
+.app[data-theme="xp"] .sidebar.glass {
+  background: linear-gradient(180deg, #0a62d8 0%, #0752c1 45%, #0a64d6 100%) !important;
+  border: 1px solid #0a49bd; border-top: 0; border-radius: 0;
+  box-shadow: inset 1px 0 0 #68b5ff, inset -1px 0 0 #003c9d !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.app[data-theme="xp"] .sidebar .brand-name { font-size: 14.5px; letter-spacing: -0.02em; white-space: nowrap; }
+.app[data-theme="xp"] .sidebar .nav-item:not(.is-active) { color: #f3f9ff !important; }
+.app[data-theme="xp"] .sidebar .nav-item:not(.is-active) .nav-sub { color: #c4e0ff !important; }
+.app[data-theme="xp"] .sidebar .sidebar-label { color: #c4e2ff !important; }
+.app[data-theme="xp"] .sidebar .privacy-card { background: #f9f7ee; }

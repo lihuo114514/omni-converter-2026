@@ -1,0 +1,37 @@
+const { _electron: electron } = require('playwright-core');
+const path = require('path'); const fs = require('fs'); const os = require('os');
+(async () => {
+  const root = path.join(__dirname, '..'); const exe = path.join(root, 'release', 'win-unpacked', 'OmniConverter2026.exe');
+  const fixtureSrc = path.join(__dirname, 'fixtures', 'e2e-src'); const src = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-pkg-src-')); fs.cpSync(fixtureSrc, src, { recursive: true }); const out = path.join(root, 'tests', 'fixtures', 'e2e-packaged-out');
+  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-pkg-'));
+  const dlDir = path.join(root, 'tests', 'fixtures', 'e2e-packaged-dl'); fs.mkdirSync(dlDir, { recursive: true });
+  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ downloadDir: dlDir }));
+  const app = await electron.launch({ executablePath: exe, args: [], cwd: root, env: { ...process.env, OMNI_E2E: '1', OMNI_USER_DATA: userData, OMNI_E2E_PICK_DIRS: JSON.stringify([src, out]), OMNI_E2E_PICK_FILES: '[]' }, timeout: 60000 });
+  app.process().stderr.on('data', d => { const s = String(d); if (/TypeError|ReferenceError|Cannot find|ERR_|Error:/.test(s)) process.stderr.write('[main] ' + s.slice(0, 500)); });
+  const win = await app.firstWindow({ timeout: 30000 });
+  win.on('console', m => { if (m.type() === 'error') console.log('[renderer:error]', m.text().slice(0, 300)); });
+  win.on('pageerror', e => console.log('[pageerror]', e.message));
+  await win.waitForSelector('.app', { timeout: 20000 });
+  console.log('packaged title:', await win.title());
+  console.log('info:', JSON.stringify(await win.evaluate(() => window.omni.app.info())));
+  await win.getByRole('button', { name: /选择音乐文件夹/ }).click();
+  await win.waitForSelector('.track-row', { timeout: 30000 });
+  await win.locator('.settings-panel .segmented-item', { hasText: '自定义' }).click();
+  await win.locator('.settings-panel .path-picker').click();
+  await win.waitForFunction(() => document.querySelector('.settings-panel .path-picker')?.textContent.includes('e2e-packaged-out'), null, { timeout: 5000 });
+  await win.locator('.btn-start').click();
+  await win.waitForSelector('.job-strip.is-done', { timeout: 120000 });
+  await win.waitForTimeout(300);
+  console.log('packaged conversion:', (await win.locator('.job-strip.is-done .job-strip-counts').innerText()).replace(/\n/g, ' '), '|', fs.readdirSync(out).filter(x => /\.(flac|mp3)$/i.test(x)).length, 'audio files');
+  await win.screenshot({ path: path.join(__dirname, 'shots', '19-packaged-convert.png') });
+
+  await win.locator('.nav-item', { hasText: '网易云音乐' }).click();
+  await win.waitForSelector('.netease-page');
+  await win.locator('.search-input').fill('God knows 平野绫');
+  await win.locator('.search-input').press('Enter');
+  await win.waitForSelector('.nt-row', { timeout: 25000 });
+  console.log('packaged NetEase search rows:', await win.locator('.nt-row').count(), '|', (await win.locator('.nm-count').innerText()));
+  await app.close();
+  console.log('PACKAGED E2E OK');
+})().catch(e => { console.error('PACKAGED E2E FAIL', e); process.exit(1); });
