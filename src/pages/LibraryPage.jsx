@@ -278,9 +278,12 @@ export default function LibraryPage({
     });
   }, [tracks, query, formatFilter]);
   const visibleTracks = filteredTracks.slice(0, visibleLimit);
-  const visibleSelectedCount = visibleTracks.reduce((n, t) => n + (selectedKeys.has(t.key) ? 1 : 0), 0);
-  const allVisibleSelected = visibleTracks.length > 0 && visibleSelectedCount === visibleTracks.length;
-  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected;
+  // Selection is deliberately based on ALL filtered tracks, not just the
+  // rendered window (200 rows initially). "全选" must never silently stop at
+  // the first 200 / 300 displayed rows.
+  const filteredSelectedCount = filteredTracks.reduce((n, t) => n + (selectedKeys.has(t.key) ? 1 : 0), 0);
+  const allVisibleSelected = filteredTracks.length > 0 && filteredSelectedCount === filteredTracks.length;
+  const someVisibleSelected = filteredSelectedCount > 0 && !allVisibleSelected;
   const scanningProgress = libraryProgress && libraryProgress.kind === 'scan' ? libraryProgress : (library?.progress || null);
 
   function toggleTrack(key) {
@@ -289,7 +292,7 @@ export default function LibraryPage({
   function toggleAllVisible(checked) {
     setSelectedKeys((prev) => {
       const n = new Set(prev);
-      for (const t of visibleTracks) { if (checked) n.add(t.key); else n.delete(t.key); }
+      for (const t of filteredTracks) { if (checked) n.add(t.key); else n.delete(t.key); }
       return n;
     });
   }
@@ -739,7 +742,7 @@ export default function LibraryPage({
             ) : (
               <div className="lib-table glass">
                 <div className="lib-row lib-row-head" role="row">
-                  <div className="lib-col-check"><CheckBox checked={allVisibleSelected} indeterminate={someVisibleSelected} onChange={toggleAllVisible} ariaLabel="全选当前显示的曲库歌曲" /></div>
+                  <div className="lib-col-check"><CheckBox checked={allVisibleSelected} indeterminate={someVisibleSelected} onChange={toggleAllVisible} ariaLabel="全选当前筛选结果的全部歌曲（不受显示数量限制）" /></div>
                   <span>歌曲 / 歌手</span>
                   <span className="lib-col-album">专辑</span>
                   <span className="lib-col-quality">格式 / 音质</span>
@@ -760,7 +763,7 @@ export default function LibraryPage({
                   ) : null}
                 </div>
                 {filteredTracks.length > visibleLimit ? (
-                  <div className="lib-more"><button type="button" className="btn btn-soft btn-sm" onClick={() => setVisibleLimit((n) => n + 300)}>再显示 300 首（还有 {filteredTracks.length - visibleLimit} 首）</button></div>
+                  <div className="lib-more"><span className="lib-more-note">当前仅渲染前 {visibleTracks.length} 首；表头全选会选中当前筛选结果的全部 {filteredTracks.length} 首。</span><button type="button" className="btn btn-soft btn-sm" onClick={() => setVisibleLimit((n) => n + 300)}>再显示 300 首（还有 {filteredTracks.length - visibleLimit} 首）</button></div>
                 ) : null}
               </div>
             )}

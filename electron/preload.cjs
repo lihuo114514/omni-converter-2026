@@ -67,6 +67,7 @@ const api = {
     embed: (keys, deleteSidecar = false) => call('lyrics:embed', { keys, deleteSidecar }),
     clearEmbedded: (keys) => call('lyrics:clearEmbedded', { keys }),
     lookup: (targets) => call('lyrics:lookup', targets),
+    onLookupProgress: (cb) => subscribe('lyrics:lookupProgress', cb),
     download: (payload) => call('lyrics:download', payload),
     duplicates: () => call('lyrics:duplicates'),
   },

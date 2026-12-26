@@ -5,7 +5,7 @@ const fs = require('node:fs'); const path = require('node:path'); const os = req
 const root = path.join(__dirname, '..');
 const installDir = path.join(root, 'upgrade-install-test-v12');
 const oldSetup = path.join(__dirname, 'upgrade', 'OmniConverter2026-Setup-1.1.0.exe');
-const newSetup = path.join(root, 'release', 'OmniConverter2026-Setup-1.3.0.exe');
+const newSetup = path.join(root, 'release', 'OmniConverter2026-Setup-1.3.1.exe');
 const exe = path.join(installDir, 'OmniConverter2026.exe'); const uninstaller = path.join(installDir, 'Uninstall OmniConverter2026.exe');
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-upgrade-v12-')); const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-upgrade12-out-'));
 const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-upgrade12-src-')); const src = path.join(srcDir, 'Seto - luv u 2.ncm');
@@ -26,7 +26,7 @@ async function waitConvert(win) {
   for (;;) { const st = await win.evaluate(() => window.omni.convert.getState()); if (st && ['completed', 'cancelled'].includes(st.status)) return st; if (Date.now() - t0 > 90000) throw new Error('convert did not finish'); await win.waitForTimeout(250); }
 }
 (async () => {
-  assert.ok(fs.existsSync(oldSetup), 'v1.1.0 installer must be preserved'); assert.ok(fs.existsSync(newSetup), 'v1.3.0 installer must exist'); assert.equal(fs.existsSync(installDir), false);
+  assert.ok(fs.existsSync(oldSetup), 'v1.1.0 installer must be preserved'); assert.ok(fs.existsSync(newSetup), 'v1.3.1 installer must exist'); assert.equal(fs.existsSync(installDir), false);
   try {
     console.log('1) installing v1.1.0 silently...'); await install(oldSetup);
     let app = await electron.launch({ executablePath: exe, args: [], cwd: installDir, env: { ...process.env, OMNI_E2E: '1', OMNI_USER_DATA: userData }, timeout: 60000 });
@@ -43,10 +43,10 @@ async function waitConvert(win) {
     console.log('   old data created: history', oldHist.length, '| settings theme=paper min=90 keepOriginal=true(default); source NCM retained');
     await app.close();
 
-    console.log('2) installing v1.3.0 over the existing installation (no uninstall)...'); await install(newSetup);
+    console.log('2) installing v1.3.1 over the existing installation (no uninstall)...'); await install(newSetup);
     app = await electron.launch({ executablePath: exe, args: [], cwd: installDir, env: { ...process.env, OMNI_E2E: '1', OMNI_USER_DATA: userData }, timeout: 60000 });
     win = await app.firstWindow({ timeout: 30000 }); win.on('pageerror', (e) => console.log('[new pageerror]', (e.stack || e.message).slice(0, 500))); await win.waitForSelector('.app', { timeout: 20000 });
-    const info = await win.evaluate(() => window.omni.app.info()); console.log('   new installed version:', info.version); assert.equal(info.version, '1.3.0');
+    const info = await win.evaluate(() => window.omni.app.info()); console.log('   new installed version:', info.version); assert.equal(info.version, '1.3.1');
     const prefs = await win.evaluate(() => window.omni.settings.get());
     console.log('   after upgrade settings:', JSON.stringify({ theme: prefs.theme, min: prefs.minMusicDurationSec, concurrency: prefs.concurrency, keepOriginal: prefs.keepOriginal, ncmPolicyVersion: prefs.ncmPolicyVersion }));
     assert.equal(prefs.theme, 'paper'); assert.equal(prefs.minMusicDurationSec, 90); assert.equal(prefs.concurrency, 2); assert.equal(prefs.customOutputDir, outDir);

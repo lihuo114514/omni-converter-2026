@@ -5,7 +5,7 @@ import { ConfirmDialog } from './Modal';
 import LyricsFetchModal from './LyricsFetchModal';
 import { cx, formatBytes } from '../lib/format';
 
-const STATE_LABELS = { file: '有外置歌词', embedded: '仅内嵌歌词', missing: '缺少歌词' };
+const STATE_LABELS = { both: '外置 + 内嵌', file: '有外置歌词', embedded: '仅内嵌歌词', missing: '缺少歌词' };
 
 export default function LyricsManager({ library, toast }) {
   const [inv, setInv] = useState(null);
@@ -41,11 +41,13 @@ export default function LyricsManager({ library, toast }) {
   useEffect(() => { load(); }, [library?.scannedAt, load]);
 
   const items = inv?.items || [];
-  const stats = inv?.stats || { total: 0, file: 0, embedded: 0, missing: 0, withLyrics: 0 };
+  const stats = inv?.stats || { total: 0, file: 0, embedded: 0, both: 0, missing: 0, withLyrics: 0 };
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((it) => {
-      if (filter !== 'all' && it.state !== filter) return false;
+      if (filter === 'file' && !['file', 'both'].includes(it.state)) return false;
+      if (filter === 'embedded' && !['embedded', 'both'].includes(it.state)) return false;
+      if (filter === 'missing' && it.state !== 'missing') return false;
       if (q && !`${it.title} ${it.artist} ${it.fileName}`.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -53,11 +55,11 @@ export default function LyricsManager({ library, toast }) {
   const shown = filtered.slice(0, 300);
   const selectedItems = items.filter((it) => selected.has(it.key));
   const selectedExternalFiles = selectedItems.flatMap((it) => (it.lyricFiles || []).map((f) => f.path));
-  const allShownSelected = shown.length > 0 && shown.every((it) => selected.has(it.key));
-  const someShownSelected = shown.some((it) => selected.has(it.key));
+  const allFilteredSelected = filtered.length > 0 && filtered.every((it) => selected.has(it.key));
+  const someFilteredSelected = filtered.some((it) => selected.has(it.key));
 
   function toggleOne(key, v) { setSelected((prev) => { const next = new Set(prev); if (v) next.add(key); else next.delete(key); return next; }); }
-  function toggleAll(v) { setSelected((prev) => { const next = new Set(prev); for (const it of shown) { if (v) next.add(it.key); else next.delete(it.key); } return next; }); }
+  function toggleAll(v) { setSelected((prev) => { const next = new Set(prev); for (const it of filtered) { if (v) next.add(it.key); else next.delete(it.key); } return next; }); }
   async function refreshAll() {
     if (busy) return;
     setBusy('rescan');
@@ -131,7 +133,7 @@ export default function LyricsManager({ library, toast }) {
         <button type="button" className="btn btn-soft btn-sm" onClick={refreshAll} disabled={Boolean(busy) || loading}><RefreshCw size={14} className={busy === 'rescan' ? 'spin' : ''} /> 重新扫描歌词</button>
       </section>
       <div className="lyr-stats">
-        {[['all', '全部歌曲', stats.total], ['file', '有外置歌词', stats.file], ['embedded', '仅内嵌歌词', stats.embedded], ['missing', '缺少歌词', stats.missing]].map(([id, label, n]) => (
+        {[['all', '全部歌曲', stats.total], ['file', '有外置歌词', stats.file + (stats.both || 0)], ['embedded', '已内嵌歌词', stats.embedded + (stats.both || 0)], ['missing', '缺少歌词', stats.missing]].map(([id, label, n]) => (
           <button type="button" key={id} className={cx('lyr-stat', filter === id && 'is-active', id === 'missing' && 'is-warn')} onClick={() => setFilter(id)}>
             <b>{n}</b><span>{label}</span>
           </button>
@@ -139,8 +141,8 @@ export default function LyricsManager({ library, toast }) {
       </div>
       <div className="glass lyr-toolbar">
         <div className="lyr-search"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索歌名 / 歌手 / 文件名…" /></div>
-        <CheckBox checked={allShownSelected} indeterminate={!allShownSelected && someShownSelected} onChange={toggleAll} ariaLabel="全选当前歌词结果" />
-        <span className="lyr-select-count">当前显示 {shown.length} 首 · 已选 {selectedItems.length} 首</span>
+        <CheckBox checked={allFilteredSelected} indeterminate={!allFilteredSelected && someFilteredSelected} onChange={toggleAll} ariaLabel="全选当前筛选结果的全部歌曲" />
+        <span className="lyr-select-count">当前匹配 {filtered.length} 首（显示前 {shown.length} 首）· 已选 {selectedItems.length} 首</span>
         <div className="lyr-bulk">
           <label className="lyr-embed-opt"><CheckBox checked={deleteAfterEmbed} onChange={setDeleteAfterEmbed} ariaLabel="嵌入后删除原LRC" /><span>嵌入后把原 .lrc 移入回收站</span></label>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => embedKeys(selectedItems.filter((it) => it.mainLyricPath).map((it) => it.key))} disabled={!selectedItems.some((it) => it.mainLyricPath) || Boolean(busy)}>{busy === 'embed' ? <Spinner size={14} /> : <Link2 size={14} />} 嵌入所选歌词</button>
@@ -160,7 +162,7 @@ export default function LyricsManager({ library, toast }) {
                 <div className="lyr-title"><b>{it.title}</b><span>{it.artist || '未知歌手'} · {it.fileName}</span></div>
                 <div className="lyr-files">{it.lyricFiles.length ? it.lyricFiles.map((f) => f.fileName).join(' / ') : '（没有外置 .lrc 文件）'}{it.editable ? '' : ' · 该格式暂不支持写入内嵌歌词'}</div>
               </div>
-              <Badge tone={it.state === 'file' ? 'green' : it.state === 'embedded' ? 'violet' : 'amber'}>{it.state === 'missing' && !it.editable ? '缺少外置歌词（格式不支持内嵌）' : STATE_LABELS[it.state]}</Badge>
+              <Badge tone={it.state === 'file' ? 'green' : it.state === 'both' ? 'blue' : it.state === 'embedded' ? 'violet' : 'amber'}>{it.state === 'missing' && !it.editable ? '缺少外置歌词（格式不支持内嵌）' : STATE_LABELS[it.state]}</Badge>
               <div className="lyr-row-actions">
                 {it.mainLyricPath && it.editable ? <button type="button" className="btn btn-ghost btn-xs" onClick={() => embedKeys([it.key])} disabled={Boolean(busy)}><Link2 size={12} /> 嵌入</button> : null}
                 <button type="button" className="btn btn-ghost btn-xs" onClick={() => setFetchTargets([it])} disabled={Boolean(busy)}><Download size={12} /> 获取歌词</button>
@@ -169,7 +171,7 @@ export default function LyricsManager({ library, toast }) {
             </div>
           ))}
           {filtered.length === 0 ? <div className="lib-empty is-small glass"><div className="lib-empty-art"><FileMusic size={28} /></div><h3>{items.length ? '没有符合条件的歌曲' : '曲库中还没有歌曲'}</h3><p>{items.length ? '换一个筛选条件或清空搜索词。' : '先在转换页添加音乐文件夹或手动添加曲库来源。'}</p></div> : null}
-          {filtered.length > shown.length ? <div className="lyr-more">还有 {filtered.length - shown.length} 首未显示，请用搜索缩小范围。</div> : null}
+          {filtered.length > shown.length ? <div className="lyr-more">为保持界面流畅，这里只渲染前 {shown.length} 首；上方「全选」会选中当前筛选结果的全部 {filtered.length} 首，不受显示数量限制。</div> : null}
         </div>
       ) : null}
       <section className="glass lyrics-dup-panel">

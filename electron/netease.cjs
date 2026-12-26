@@ -476,6 +476,25 @@ function createNeteaseService({
     return { songs, total, hasMore: off + songs.length < total };
   }
 
+  // Lightweight legacy search endpoint used for large lyric batches. It has a
+  // much friendlier rate limit than cloudsearch (which starts returning
+  // "操作过于频繁" after roughly 30 rapid requests).
+  async function searchLyricsCandidates(keywords, { limit = 8, offset = 0 } = {}) {
+    const kw = String(keywords || '').trim();
+    if (!kw) return { songs: [], total: 0, hasMore: false };
+    const body = await awaitApi(api.search({
+      keywords: kw, type: 1,
+      limit: Math.max(1, Math.min(20, Number(limit) || 8)),
+      offset: Math.max(0, Number(offset) || 0), cookie: cookieString(),
+    }));
+    if (Number(body.code) !== 200) throw new NeteaseError(humanizeApiError(body, '搜索歌词候选失败'), 'SEARCH_LYRICS');
+    const result = body.result || {};
+    const songs = (result.songs || []).map(normalizeSong).filter(Boolean);
+    const total = Number(result.songCount || songs.length);
+    const off = Math.max(0, Number(offset) || 0);
+    return { songs, total, hasMore: off + songs.length < total };
+  }
+
   async function searchArtists(keywords, { limit = 30, offset = 0 } = {}) {
     const kw = String(keywords || '').trim();
     if (!kw) return { artists: [], total: 0, hasMore: false };
@@ -1043,6 +1062,7 @@ function createNeteaseService({
     qrCheck,
     logout,
     search,
+    searchLyricsCandidates,
     searchArtists,
     searchAlbums,
     getArtistSongs,

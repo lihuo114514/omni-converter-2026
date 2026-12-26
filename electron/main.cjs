@@ -10,7 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { Readable } = require('node:stream');
 
-const APP_NAME = '万能格式转换至尊王 V1.3.0 绿色专业版 简体中文专业增强版';
+const APP_NAME = '万能格式转换至尊王 V1.3.1 绿色专业版 简体中文专业增强版';
 const E2E = process.env.OMNI_E2E === '1';
 try { app.setName(APP_NAME); } catch { /* package productName is used when packaged */ }
 
@@ -429,15 +429,17 @@ function registerIpc() {
     const snap = library.snapshot();
     const copySet = new Set((snap.artistCopies || []).map((p) => path.resolve(p).toLowerCase()));
     const audioMeta = require('./audio-meta.cjs');
-    const items = []; const stats = { total: 0, file: 0, embedded: 0, missing: 0, withLyrics: 0 };
+    const items = []; const stats = { total: 0, file: 0, embedded: 0, both: 0, missing: 0, withLyrics: 0 };
     for (const t of snap.tracks) {
       if (copySet.has(path.resolve(t.path).toLowerCase())) continue;
       try { if (!fs.existsSync(t.path)) continue; } catch { continue; }
       const lf = lyricsForTrack(t, snap);
       const editable = metadataFill.isEditableTagFile(t.path, t.format);
       let embedded = false;
-      if (!lf.main.length && editable) embedded = Boolean(audioMeta.readEmbeddedLyrics(t.path));
-      const state = lf.main.length ? 'file' : embedded ? 'embedded' : 'missing';
+      // Check embedded text even when a sidecar .lrc exists: after embedding
+      // those rows become "both" (外置 + 内嵌), not invisible to the UI.
+      if (editable) embedded = Boolean(audioMeta.readEmbeddedLyrics(t.path));
+      const state = lf.main.length ? (embedded ? 'both' : 'file') : (embedded ? 'embedded' : 'missing');
       stats.total += 1; stats[state] += 1; if (state !== 'missing') stats.withLyrics += 1;
       items.push({
         key: t.key, path: t.path, dir: t.dir, fileName: t.fileName, title: t.title || t.fileName, artist: t.artist || '',
@@ -495,20 +497,46 @@ function registerIpc() {
     return { cleared, failed, skippedUnsupported, results };
   });
 
-  handle('lyrics:lookup', async (_e, payload) => {
-    const list = Array.isArray(payload) ? payload.slice(0, 60) : [];
-    const out = [];
-    for (const t of list) {
-      try {
-        const query = `${t.title || ''} ${t.artist || ''}`.trim();
-        if (!query) { out.push({ key: String(t.key || t.id), query, candidates: [], error: '缺少歌名和歌手' }); continue; }
-        const res = await netease.search(query, { limit: 8 });
-        const pool = (res.songs || []).slice();
-        pool.sort((a, b) => metadataFill.candidateScore({ ...t, fileName: t.fileName || path.basename(t.path || t.fileName || '') }, b)
-          - metadataFill.candidateScore({ ...t, fileName: t.fileName || path.basename(t.path || t.fileName || '') }, a));
-        out.push({ key: String(t.key || t.id), query, candidates: pool.slice(0, 6).map((c) => ({ ...c })) });
-      } catch (err) { out.push({ key: String(t.key || t.id), query: '', candidates: [], error: (err && err.message) || String(err) }); }
+  handle('lyrics:lookup', async (event, payload) => {
+    // Do not cap a "select all" batch at 60/30 items. Use the lighter legacy
+    // search endpoint (cloudsearch rate-limits after roughly 30 rapid queries
+    // with "操作过于频繁"), run a small worker pool, and retry transient busy
+    // responses with backoff.
+    const list = Array.isArray(payload) ? payload.slice(0, 6000) : [];
+    const out = new Array(list.length);
+    let done = 0; let next = 0;
+    const emit = () => { try { event.sender.send('lyrics:lookupProgress', { done, total: list.length }); } catch { /* ignore */ } };
+    emit();
+    async function searchOne(t) {
+      const key = String(t.key || t.id); const query = `${t.title || ''} ${t.artist || ''}`.trim();
+      if (!query) return { key, query, candidates: [], error: '缺少歌名和歌手' };
+      const target = { ...t, fileName: t.fileName || path.basename(t.path || t.fileName || '') };
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const res = await netease.searchLyricsCandidates(query, { limit: 8 });
+          const pool = (res.songs || []).slice();
+          pool.sort((a, b) => metadataFill.candidateScore(target, b) - metadataFill.candidateScore(target, a));
+          return { key, query, candidates: pool.slice(0, 6).map((c) => ({ ...c })) };
+        } catch (err) {
+          lastErr = err; const msg = String((err && err.message) || '');
+          if (!/频繁|繁忙|稍后|超时|timeout|network|ECONN|socket|temporar/i.test(msg)) break;
+          await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+        }
+      }
+      return { key, query, candidates: [], error: (lastErr && lastErr.message) || String(lastErr || '搜索失败') };
     }
+    async function worker() {
+      for (;;) {
+        const i = next; next += 1;
+        if (i >= list.length) break;
+        out[i] = await searchOne(list[i]);
+        done += 1; emit();
+        await new Promise((r) => setTimeout(r, 55));
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, list.length) }, () => worker()));
+    emit();
     return { results: out };
   });
 
@@ -557,7 +585,7 @@ function registerIpc() {
     let originalPath = ''; let translationPath = '';
     if (hasOriginal) { originalPath = uniqueLyricTarget(dir, `${stem}.lrc`); await fsp.writeFile(originalPath, `\ufeff${data.lyric.replace(/^\ufeff/, '')}`, 'utf8'); }
     if (hasTranslation) { translationPath = uniqueLyricTarget(dir, `${stem}.trans.lrc`); await fsp.writeFile(translationPath, `\ufeff${data.translation.replace(/^\ufeff/, '')}`, 'utf8'); }
-    await library.rescan();
+    if (!p.skipRescan) await library.rescan();
     return { originalPath, translationPath, hasOriginal, hasTranslation, trackKey: track.key };
   });
 

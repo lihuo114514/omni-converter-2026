@@ -12,7 +12,7 @@ export default function TitleBar({ pageTitle }) {
   return (
     <header className="titlebar" onDoubleClick={(e) => { if (e.target === e.currentTarget) window.omni.window.toggleMaximize().then(setMaximized).catch(() => {}); }}>
       <div className="titlebar-left">
-        <span className="titlebar-app">万能格式转换至尊王 V1.3.0 绿色专业版 简体中文专业增强版</span>
+        <span className="titlebar-app">万能格式转换至尊王</span>
         <span className="titlebar-sep" />
         <span className="titlebar-tag"><ShieldCheck size={13} /> 本地处理</span>
         {pageTitle ? <span className="titlebar-page">{pageTitle}</span> : null}

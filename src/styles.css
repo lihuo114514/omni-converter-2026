@@ -1935,4 +1935,10 @@ button.path-picker:hover:not(:disabled) { background: rgba(255, 255, 255, 0.82);
 
 /* v1.3 XP icon in sidebar */
 .brand-logo:has(.brand-icon-img) { background: transparent !important; box-shadow: none !important; overflow: visible; border-radius: 0; }
-.brand-icon-img { width: 50px; height: 50px; display: block; border-radius: 11px; }
+.brand-icon-img { width: 48px; height: 48px; display: block; border-radius: 11px; }
+
+/* v1.3.1: keep the long brand name inside the 224px sidebar (all themes). */
+.sidebar .brand { gap: 8px; padding: 2px 4px 0 4px; }
+.sidebar .brand-text { min-width: 0; overflow: hidden; }
+.sidebar .brand-name { font-size: 14px; letter-spacing: -0.03em; white-space: nowrap; }
+.sidebar .brand-sub { font-size: 10px; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
